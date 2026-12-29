@@ -216,6 +216,45 @@ describe('authorization and admin dashboard', () => {
     expect(csrf.body.error.code).toBe('BAD_ORIGIN');
   });
 
+  it('works behind a reverse proxy: accepts the public Origin via X-Forwarded headers and returns the public WebSocket URL', async () => {
+    h = await createHarness();
+    const app = supertest(h.bundle.app);
+    const proxy = {
+      Host: 'internal-node:28924',
+      'X-Forwarded-Host': 'justpearl-cloud.go.altare.global',
+      'X-Forwarded-Proto': 'https',
+      'X-Forwarded-For': '203.0.113.9',
+    };
+    const publicOrigin = 'https://justpearl-cloud.go.altare.global';
+
+    // Register from the public site while the container only sees its internal host.
+    const reg = await app
+      .post('/api/auth/register')
+      .set({ ...proxy, Origin: publicOrigin })
+      .send({ email: 'proxy@example.com', password: 'CorrectHorseBattery99!', displayName: 'Proxy User' })
+      .expect(201);
+    const cookie = String(reg.headers['set-cookie']).split(';')[0];
+
+    // A foreign origin is still rejected, even with forwarded headers present.
+    const evil = await app.post('/api/pairing/create').set({ ...proxy, Cookie: cookie, Origin: 'https://evil.example' }).send({});
+    expect(evil.status).toBe(403);
+    expect(evil.body.error.code).toBe('BAD_ORIGIN');
+
+    const created = await app.post('/api/pairing/create').set({ ...proxy, Cookie: cookie, Origin: publicOrigin }).send({}).expect(201);
+    const redeemed = await app
+      .post('/api/pairing/redeem')
+      .set({ ...proxy, Origin: publicOrigin })
+      .send({ code: created.body.code, deviceName: 'Proxy PC', modVersion: '1.0.0', minecraftVersion: '1.21.8', loader: 'fabric' })
+      .expect(201);
+    expect(redeemed.body.wsUrl).toBe('wss://justpearl-cloud.go.altare.global/ws');
+
+    // Admin status reports the public URL derived from the forwarded headers.
+    const admin = supertest.agent(h.bundle.app);
+    await admin.post('/api/admin/login').set(proxy).send({ adminKey: 'test-admin-key-123456' }).expect(200);
+    const status = await admin.get('/api/admin/status').set(proxy).expect(200);
+    expect(status.body.deployment.publicUrl).toBe(publicOrigin);
+  });
+
   it('admin access is disabled with a clear message when ADMIN_KEY is not configured', async () => {
     h = await createHarness({ adminKey: null });
     const res = await supertest(h.bundle.app).post('/api/admin/login').send({ adminKey: 'anything' }).expect(503);

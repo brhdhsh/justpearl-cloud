@@ -54,7 +54,7 @@ Requirements: Minecraft **Java Edition 1.21.8**, Fabric Loader 0.20.1+, Fabric A
 4. Start the Fabric 1.21.8 profile and join a world.
 5. On the website, open **Pairing**, create a code, then run `/justpearl pair ABCD-EFGH` in chat.
 
-The mod points at `http://127.0.0.1:3000` by default. For a deployed backend, start the game with `-Djustpearl.serverUrl=https://your-app.go.altare.global` (or edit `serverUrl` in `config/justpearl-cloud.json` before pairing). The deployed backend URL is also documented in `mod/README.md`.
+The mod points at `http://127.0.0.1:3000` by default. The live JustPearl Cloud 1.0 backend is **`https://justpearl-cloud.go.altare.global`**. To use it, start the game with `-Djustpearl.serverUrl=https://justpearl-cloud.go.altare.global` (or edit `serverUrl` in `config/justpearl-cloud.json` before pairing). See `mod/README.md`.
 
 The device token is stored in `config/justpearl-cloud.json` inside the Minecraft game directory; the mod sets owner-only permissions where the filesystem supports it and never logs the token.
 

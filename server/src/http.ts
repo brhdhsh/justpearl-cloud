@@ -45,6 +45,30 @@ export function clientIp(req: Request): string {
   return ip.startsWith('::ffff:') ? ip.slice(7) : ip;
 }
 
+/** First value of a possibly comma-separated proxy header (for example X-Forwarded-Host). */
+export function firstForwarded(value: string | string[] | undefined): string | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (!raw) return null;
+  const first = raw.split(',')[0]?.trim();
+  return first ? first : null;
+}
+
+/**
+ * Public origin of the request as visitors see it.
+ * Uses APP_ORIGIN, then ALTARE_URL, then reverse-proxy headers (X-Forwarded-Proto / X-Forwarded-Host),
+ * then the request's own protocol and Host header.
+ */
+export function publicOrigin(req: Request, appOrigin?: string | null): string {
+  const configured = appOrigin ?? process.env.APP_ORIGIN;
+  if (configured) return configured.replace(/\/+$/, '');
+  const altareUrl = process.env.ALTARE_URL;
+  if (altareUrl) return altareUrl.replace(/\/+$/, '');
+  const forwardedProto = firstForwarded(req.headers['x-forwarded-proto'])?.toLowerCase();
+  const proto = forwardedProto === 'https' || forwardedProto === 'http' ? forwardedProto : req.protocol;
+  const host = firstForwarded(req.headers['x-forwarded-host']) ?? req.get('host') ?? 'localhost';
+  return `${proto}://${host}`.replace(/\/+$/, '');
+}
+
 export function parseCookies(header: string | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   if (!header) return out;

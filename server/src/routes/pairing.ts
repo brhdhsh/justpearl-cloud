@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { generateDeviceToken, generatePairingCode, hashDeviceToken, hashPairingCode, normalizePairingCode, randomId } from '../crypto.js';
 import { all, get, run, transaction } from '../db.js';
 import type { AppContext } from '../flows.js';
-import { ApiError, asyncRoute, clientIp, createRateLimiter, parseBody } from '../http.js';
+import { ApiError, asyncRoute, clientIp, createRateLimiter, parseBody, publicOrigin } from '../http.js';
 import { audit, requireUser } from '../security.js';
 import type { DeviceRow, PairingCodeRow, UserRow } from '../types.js';
 
@@ -151,8 +151,7 @@ export function pairingRouter(ctx: AppContext): Router {
       if ('error' in outcome && outcome.error) throw outcome.error;
       const ok = outcome as { deviceId: string; deviceToken: string; sessionExpiresAt: string; displayName: string };
       audit(db, { actorType: 'device', actorId: ok.deviceId, action: 'device.paired', targetType: 'device', targetId: ok.deviceId, ip: clientIp(req) });
-      const wsProto = req.protocol === 'https' ? 'wss' : 'ws';
-      const baseUrl = config.appOrigin ?? `${req.protocol}://${req.get('host')}`;
+      const baseUrl = publicOrigin(req, config.appOrigin);
       res.status(201).json({
         deviceId: ok.deviceId,
         deviceToken: ok.deviceToken,

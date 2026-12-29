@@ -7,7 +7,7 @@ import { createBackup, listBackups } from '../backup.js';
 import { secretMatchesHash } from '../crypto.js';
 import { all, get, run } from '../db.js';
 import type { AppContext } from '../flows.js';
-import { ApiError, asyncRoute, clientIp, createRateLimiter, parseBody } from '../http.js';
+import { ApiError, asyncRoute, clientIp, createRateLimiter, parseBody, publicOrigin } from '../http.js';
 import { audit, clearSessionCookie, createSession, parseCookies, requireAdmin, setSessionCookie, ADMIN_COOKIE, revokeSessionByToken } from '../security.js';
 import type { AuditLogRow, ErrorLogRow, SessionRow } from '../types.js';
 
@@ -142,7 +142,7 @@ export function adminRouter(ctx: AppContext): Router {
       deployment: {
         platform: config.altare ? 'altare' : 'local',
         environment: config.env,
-        publicUrl: process.env.ALTARE_URL ?? config.appOrigin ?? null,
+        publicUrl: publicOrigin(req, config.appOrigin) || null,
         gitCommit: process.env.ALTARE_GIT_COMMIT_SHA ?? null,
         gitBranch: process.env.ALTARE_GIT_BRANCH ?? null,
         healthCheckPath: '/api/health',

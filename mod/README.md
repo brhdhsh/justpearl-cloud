@@ -34,20 +34,22 @@ Minecraft versions were actually compiled and tested.
 
 ## Configure the server URL
 
-By default the mod talks to `http://127.0.0.1:3000` (a local backend). For a deployed backend, either:
+By default the mod talks to `http://127.0.0.1:3000` (a local backend). The live JustPearl Cloud 1.0
+backend is **`https://justpearl-cloud.go.altare.global`** (WebSocket `wss://justpearl-cloud.go.altare.global/ws`).
+To use it (or any other deployed backend), either:
 
-- run the game with `-Djustpearl.serverUrl=https://your-app.go.altare.global`, or
+- run the game with `-Djustpearl.serverUrl=https://justpearl-cloud.go.altare.global`, or
 - pair once, and the mod saves the `serverUrl` you set in `config/justpearl-cloud.json`.
 
 Example `config/justpearl-cloud.json`:
 
 ```json
 {
-  "serverUrl": "https://your-app.go.altare.global",
+  "serverUrl": "https://justpearl-cloud.go.altare.global",
   "deviceToken": "jp_dev_...",
   "deviceId": "....",
   "deviceName": "Player-PC",
-  "wsUrl": "wss://your-app.go.altare.global/ws",
+  "wsUrl": "wss://justpearl-cloud.go.altare.global/ws",
   "sessionExpiresAt": "2027-01-28T00:00:00.000Z"
 }
 ```

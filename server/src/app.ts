@@ -9,7 +9,7 @@ import { WsHub } from './ws.js';
 import { createLogger, type Logger } from './logger.js';
 import { MicrosoftAuthService } from './microsoft.js';
 import type { AppContext } from './flows.js';
-import { ApiError } from './http.js';
+import { ApiError, firstForwarded } from './http.js';
 import { accountsRouter } from './routes/accounts.js';
 import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
@@ -77,13 +77,21 @@ export function createApp(opts: CreateAppOptions = {}): AppBundle {
     if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
     const origin = req.headers.origin;
     if (typeof origin === 'string' && origin !== 'null') {
+      const norm = (value: string) => value.replace(/\/+$/, '');
       const allowed = new Set<string>();
-      if (config.appOrigin) allowed.add(config.appOrigin);
+      if (config.appOrigin) allowed.add(norm(config.appOrigin));
       const altareUrl = process.env.ALTARE_URL?.replace(/\/+$/, '');
       if (altareUrl) allowed.add(altareUrl);
       const host = req.get('host');
-      if (host) allowed.add(`${req.protocol}://${host}`);
-      if (!allowed.has(origin.replace(/\/+$/, ''))) {
+      if (host) allowed.add(norm(`${req.protocol}://${host}`));
+      // Behind a reverse proxy (Altare, Cloudflare) the container sees an internal Host header.
+      // Trust the forwarded host/proto so same-origin browser requests match the public address.
+      const forwardedHost = firstForwarded(req.headers['x-forwarded-host']);
+      const forwardedProto = firstForwarded(req.headers['x-forwarded-proto'])?.toLowerCase();
+      const proto = forwardedProto === 'https' || forwardedProto === 'http' ? forwardedProto : req.protocol;
+      if (forwardedHost) allowed.add(norm(`${proto}://${forwardedHost}`));
+      if (req.hostname) allowed.add(norm(`${req.protocol}://${req.hostname}`));
+      if (!allowed.has(norm(origin))) {
         return next(new ApiError(403, 'BAD_ORIGIN', 'Cross-origin request blocked.'));
       }
     }
