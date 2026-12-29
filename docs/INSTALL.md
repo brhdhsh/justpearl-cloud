@@ -34,7 +34,7 @@ Useful environment variables for local runs: `ADMIN_KEY`, `TOKEN_ENCRYPTION_KEY`
 NODE_ENV=production PORT=3000 \
 ADMIN_KEY='<long random admin key>' \
 TOKEN_ENCRYPTION_KEY="$(openssl rand -base64 32)" \
-APP_ORIGIN='https://your-app.go.altare.global' \
+APP_ORIGIN='https://justpearl-cloud.go.altare.global' \
 npm start
 ```
 

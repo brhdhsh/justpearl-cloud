@@ -2,6 +2,8 @@
 
 Everything JustPearl Cloud stores lives in one SQLite database: `DATA_DIR/justpearl.db` (plus `-wal`/`-shm` while running). Microsoft/Minecraft tokens in the database are encrypted with `TOKEN_ENCRYPTION_KEY` (or `DATA_DIR/.encryption-key` when no variable is set).
 
+On the live Altare deployment `DATA_DIR` is `/home/container/data` (Altare sets no `DATA_DIR`, so the app uses its default path under the app folder). In-app backups therefore go to `/home/container/data/backups/`. The app also has a **Backups** page in the Altare console ("free with every app") for whole-folder snapshots, and the Admin Dashboard shows the database size, WAL size, backup list and last backup time.
+
 ## Automatic backups
 
 The backend creates a consistent snapshot every 24 hours (`AUTO_BACKUP=true`, `BACKUP_INTERVAL_HOURS`) using SQLite `VACUUM INTO`. Files are written to `DATA_DIR/backups/justpearl-<timestamp>.db`; only the newest 5 are kept. The time of the last backup is shown in the Admin Dashboard.

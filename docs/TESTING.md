@@ -4,7 +4,7 @@
 
 ```bash
 npm test                  # build web + server, then run both test suites
-npm run test -w server    # Vitest + Supertest + ws (21 tests)
+npm run test -w server    # Vitest + Supertest + ws (22 tests)
 npm run test -w web       # Vitest + Testing Library + jsdom (3 tests)
 npm run build             # TypeScript checks and production builds for both workspaces
 ```
@@ -17,11 +17,11 @@ Test locations: `server/tests/*.test.ts` (with `helpers.ts`), `web/src/App.test.
 | --- | --- |
 | `npm run build -w web` (tsc + Vite 8) | Passed |
 | `npm run build -w server` (tsc) | Passed |
-| Server tests (`vitest run`, 3 files) | **21 passed / 21** |
+| Server tests (`vitest run`, 3 files) | **22 passed / 22** |
 | Web tests (`vitest run`, 1 file) | **3 passed / 3** |
 | Mod build (`./gradlew build --no-daemon`, 1.21.8) | `BUILD SUCCESSFUL` — jar at `mod/dist/justpearl-cloud-controller-1.0.0.jar` |
 | Live Microsoft device-code initiation (`POST https://login.live.com/oauth20_connect.srf`) | Returned a real user code, verification URI `https://www.microsoft.com/link`, interval 5, expiry 900 s |
-| Live deployment health check | See [DEPLOYMENT.md](../DEPLOYMENT.md) |
+| Live deployment health check | **Passed** against https://justpearl-cloud.go.altare.global — see [DEPLOYMENT.md](../DEPLOYMENT.md) for every live check (website, assets, headers, register, sign-in, Microsoft device code in the UI, pairing, `wss://` WebSocket, heartbeat, live status, revoke, logout, admin, redeploy persistence) |
 
 ## How Microsoft / Xbox / Minecraft are simulated
 
@@ -39,7 +39,7 @@ The fake records every request (URL, parsed body, headers) so the tests assert o
 
 | # | Required test | Where it runs | What it proves |
 | --- | --- | --- | --- |
-| 1 | Website loads | `server/tests/auth.test.ts` "serves the built website…"; `web/src/App.test.tsx` "shows the sign-in page…"; live check in DEPLOYMENT.md | `GET /` returns the built SPA with CSP/security headers, SPA fallback works, `/api/health` is ok, the real UI renders the sign-in screen. |
+| 1 | Website loads | `server/tests/auth.test.ts` "serves the built website…"; `web/src/App.test.tsx` "shows the sign-in page…"; live check in DEPLOYMENT.md (`docs/live-signin.png`) | `GET /` returns the built SPA with CSP/security headers, SPA fallback works, `/api/health` is ok, the real UI renders the sign-in screen — in jsdom and in a real browser on the live URL. |
 | 2 | Registration and authentication | `auth.test.ts` "registers a user, keeps a secure cookie session…"; `App.test.tsx` "registers a new user and shows the dashboard sections" | Validation, duplicate email 409, scrypt hash at rest, HttpOnly/SameSite cookie, login/logout, bad credentials 401, real UI flow. |
 | 3 | Microsoft authentication initiation | `microsoft.test.ts` "starts a sign-in with a user code…" | Device-code request to Microsoft, user code + link returned, device code stays server-side (encrypted), session required, invalid edition 400, other users cannot poll the flow. |
 | 4 | Authentication error handling | `microsoft.test.ts` "handles declined sign-in, expired codes, Xbox profile errors, missing entitlement and missing Java profile" | `DECLINED`, `XBOX_NO_PROFILE`, `XBOX_CHILD_ACCOUNT`, `NO_JAVA_ENTITLEMENT`, `NO_JAVA_PROFILE`, `EXPIRED`; nothing saved; audit + admin error log without tokens. |
@@ -58,12 +58,14 @@ The fake records every request (URL, parsed body, headers) so the tests assert o
 | 17 | Unauthorized access prevention | `auth.test.ts`, `microsoft.test.ts`, `device.test.ts` | Other users' accounts/flows/codes/devices return 404 and are untouched; revoked/expired/bad device tokens are rejected over WS; admin endpoints reject users. |
 | 18 | Secure logout | `auth.test.ts` "secure logout revokes the session token…" | A copied cookie stops working after logout; DB session marked revoked; `logout-all` revokes every session; password change revokes other sessions. |
 | 19 | Build compatibility | `npm run build`; mod `./gradlew build` | TypeScript strict builds for server and web, Vite production build, Fabric Loom build/remap for 1.21.8. |
-| 20 | Deployment health | live check (DEPLOYMENT.md); `/api/health` assertions in tests | Public URL serves the website, health endpoint returns ok, registration/pairing work, HTTPS + WSS. |
+| 20 | Deployment health | live checks in [DEPLOYMENT.md](../DEPLOYMENT.md); `/api/health` assertions in tests | Public URL serves the website and assets over HTTPS with HSTS/CSP, health endpoint returns ok (`platform: altare`), registration and sign-in work from a real browser, real Microsoft device code shown in the UI, pairing + `wss://` WebSocket + heartbeat + live status work, revoked token refused (4403), data survives a redeploy. |
 
-Additional tests in the suite: admin dashboard disabled without `ADMIN_KEY` (503), admin backup download is a valid SQLite file and is listed in storage, audit log content and no-secret assertions, admin status contains no tokens, account removal, silent-device heartbeat timeout (4002), session expiry mid-connection (4403), mod `disconnect` revokes the device.
+Additional tests in the suite: admin dashboard disabled without `ADMIN_KEY` (503), admin backup download is a valid SQLite file and is listed in storage, audit log content and no-secret assertions, admin status contains no tokens, account removal, silent-device heartbeat timeout (4002), session expiry mid-connection (4403), mod `disconnect` revokes the device, and the reverse-proxy test (`auth.test.ts` "works behind a reverse proxy…": internal Host header + `X-Forwarded-Host`/`X-Forwarded-Proto` → public Origin accepted, foreign Origin still 403, redeem returns `wss://<public host>/ws`, admin reports the public URL).
+
+The reverse-proxy test was added after the first live deploy showed `403 BAD_ORIGIN` behind Altare's proxy (see DEPLOYMENT.md). Server count before that fix was 21.
 
 ## Not covered automatically (verified manually or not at all)
 
 - A real Microsoft account approving the device code and owning Minecraft (needs real credentials and a purchase). The automated chain uses the fake upstream; the initiation request was verified against the live Microsoft endpoint.
 - Running the Fabric mod inside a Minecraft 1.21.8 client (no game client in the build environment). The mod was compiled and remapped by Gradle/Loom.
-- Visual review in multiple browsers and screen sizes (one rendered check was done with the cloud browser; see DEPLOYMENT.md).
+- Visual review in multiple browsers and screen sizes. One rendered check of the live sign-in page and dashboard was done in the cloud browser (`docs/live-signin.png`); the Microsoft Auth page was checked in the same browser session.

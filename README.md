@@ -2,6 +2,10 @@
 
 Universal Minecraft **Java + Bedrock** account management and device connection platform: a React website, a Node.js backend with WebSocket support, and the **JustPearl Cloud Controller** Fabric mod, all on one consistent API and authentication architecture. Built for **Altare Always Free** ($0, no card, no paid services).
 
+**Live deployment:** https://justpearl-cloud.go.altare.global (WebSocket `wss://justpearl-cloud.go.altare.global/ws`, health `/api/health`). See [DEPLOYMENT.md](DEPLOYMENT.md) for the deploy record and live verification results.
+
+![JustPearl Cloud sign-in page](docs/live-signin.png)
+
 ```
 ┌──────────────────────────┐      HTTPS + cookies       ┌───────────────────────────────────┐
 │  Website (React + TS)    │ ─────────────────────────▶ │  Backend (Node.js + TS, Express)  │
@@ -101,10 +105,10 @@ All variables are optional except `ADMIN_KEY` (needed to use the admin dashboard
 ## Tests
 
 ```bash
-npm test        # builds both workspaces, then runs server (21 tests) and web (3 tests) suites
+npm test        # builds both workspaces, then runs server (22 tests) and web (3 tests) suites
 ```
 
-Last local run (2026-12-29): **server 21/21 passed, web 3/3 passed, builds succeeded**. The server suite uses an in-memory fake of Microsoft, Xbox Live, XSTS, Minecraft Java and Bedrock endpoints; the live Microsoft device-code initiation endpoint was also called directly during the build and returned a real code. See [docs/TESTING.md](docs/TESTING.md) for the requirement-to-test matrix and what is not covered automatically.
+Last run (2026-12-29): **server 22/22 passed, web 3/3 passed, both builds succeeded, mod build succeeded for 1.21.8**. The server suite uses an in-memory fake of Microsoft, Xbox Live, XSTS, Minecraft Java and Bedrock endpoints. The live deployment was also checked end to end (website, assets, HTTPS headers, registration, sign-in, real Microsoft device-code initiation, pairing, `wss://` WebSocket with heartbeat and live status, revoke, logout, admin dashboard). See [docs/TESTING.md](docs/TESTING.md) for the requirement-to-test matrix and [DEPLOYMENT.md](DEPLOYMENT.md) for the live verification log.
 
 ## Security notes
 
@@ -121,7 +125,8 @@ Last local run (2026-12-29): **server 21/21 passed, web 3/3 passed, builds succe
 - **JustPearlLite / G-key:** no JustPearlLite source was present in the workspace, so nothing was overwritten. The mod adds no G-key automation, AFK bypass or unattended actions.
 - **Bedrock scope:** sign-in, Xbox Live/XSTS, Bedrock authentication chain and profile identification. Launching the Bedrock game or joining servers is out of scope.
 - **Token refresh:** automatic background refresh runs once a minute; if Microsoft requires interaction, the account is marked **Re-authenticate** and is never shown as active.
-- **Deployment status:** see [DEPLOYMENT.md](DEPLOYMENT.md) for the actual state of the Altare deployment and the public URL.
+- **Deployment status:** live on Altare Always Free at **https://justpearl-cloud.go.altare.global** (GitHub `brhdhsh/justpearl-cloud`, auto-deploy on push). Setup, live test results and operating notes are in [DEPLOYMENT.md](DEPLOYMENT.md). Free hosting on Altare needs a one-time phone verification in the Altare mobile app.
+- **Reverse proxies:** behind Altare/Cloudflare the container sees an internal Host header. Set `APP_ORIGIN` to the public URL (done in production); the server also trusts `X-Forwarded-Host`/`X-Forwarded-Proto` for the Origin check and the public WebSocket URL.
 
 ## Documentation
 
