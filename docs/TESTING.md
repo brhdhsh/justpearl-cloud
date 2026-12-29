@@ -4,7 +4,7 @@
 
 ```bash
 npm test                  # build web + server, then run both test suites
-npm run test -w server    # Vitest + Supertest + ws (22 tests)
+npm run test -w server    # Vitest + Supertest + ws (23 tests)
 npm run test -w web       # Vitest + Testing Library + jsdom (3 tests)
 npm run build             # TypeScript checks and production builds for both workspaces
 ```
@@ -17,11 +17,15 @@ Test locations: `server/tests/*.test.ts` (with `helpers.ts`), `web/src/App.test.
 | --- | --- |
 | `npm run build -w web` (tsc + Vite 8) | Passed |
 | `npm run build -w server` (tsc) | Passed |
-| Server tests (`vitest run`, 3 files) | **22 passed / 22** |
+| Server tests (`vitest run`, 3 files) | **23 passed / 23** |
 | Web tests (`vitest run`, 1 file) | **3 passed / 3** |
-| Mod build (`./gradlew build --no-daemon`, 1.21.8) | `BUILD SUCCESSFUL` — jar at `mod/dist/justpearl-cloud-controller-1.0.0.jar` |
+| Mod build (`./gradlew build --no-daemon`, 1.21.8) | `BUILD SUCCESSFUL` — jar at `mod/dist/justpearl-cloud-controller-1.0.0.jar` (35,111 bytes, SHA-256 `78ad5322…e8adc0`, direct Loom remapJar output) |
+| Mod network check (`mod/tools/ModNetworkCheck.java`, run against the built jar) | **36 passed / 0 failed** — default server URL + old-config migration + development override; request method, headers and JSON against a local test server; 201/4xx/5xx reply parsing; DNS, refused-connection, TLS and 20 s timeout messages; live checks below |
+| Mod live pairing (Java `CloudApi.redeem()` against the deployed backend) | **Passed** — invalid code 400 `INVALID_CODE_FORMAT`, unknown code 404 `CODE_NOT_FOUND`, real code redeemed 201 (`wsUrl` = `wss://justpearl-cloud.go.altare.global/ws`, heartbeat 25), reuse 409 `CODE_ALREADY_USED`; `wss://` welcome → heartbeat ack → reconnect welcome → revoke → `REVOKED` + close 4403; test device revoked afterwards |
 | Live Microsoft device-code initiation (`POST https://login.live.com/oauth20_connect.srf`) | Returned a real user code, verification URI `https://www.microsoft.com/link`, interval 5, expiry 900 s |
 | Live deployment health check | **Passed** against https://justpearl-cloud.go.altare.global — see [DEPLOYMENT.md](../DEPLOYMENT.md) for every live check (website, assets, headers, register, sign-in, Microsoft device code in the UI, pairing, `wss://` WebSocket, heartbeat, live status, revoke, logout, admin, redeploy persistence) |
+
+The mod network check is the only test that needs a real account: set `JUSTPEARL_CHECK_EMAIL` and `JUSTPEARL_CHECK_PASSWORD` for an existing account to run the live pairing part. It never prints the device token. The mod was not loaded inside a Minecraft client; `CloudApi` and `ModConfig` from the built jar are what the check runs.
 
 ## How Microsoft / Xbox / Minecraft are simulated
 

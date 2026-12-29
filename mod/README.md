@@ -29,17 +29,23 @@ Minecraft versions were actually compiled and tested.
 
 1. Install Fabric Loader for Minecraft 1.21.8 (the official Fabric installer creates a 1.21.8 profile).
 2. Put `fabric-api-0.136.1+1.21.8.jar` in your `.minecraft/mods` folder.
-3. Put `justpearl-cloud-controller-1.0.0.jar` in the same `mods` folder.
+3. Put `justpearl-cloud-controller-1.0.0.jar` in the same `mods` folder. If an older copy with the same name is there (from before the pairing connection fix), replace it — do not keep both files.
 4. Start Minecraft with the Fabric 1.21.8 profile.
 
-## Configure the server URL
+## Server URL
 
-By default the mod talks to `http://127.0.0.1:3000` (a local backend). The live JustPearl Cloud 1.0
-backend is **`https://justpearl-cloud.go.altare.global`** (WebSocket `wss://justpearl-cloud.go.altare.global/ws`).
-To use it (or any other deployed backend), either:
+The mod uses the public JustPearl Cloud 1.0 backend by default:
+**`https://justpearl-cloud.go.altare.global`** (WebSocket `wss://justpearl-cloud.go.altare.global/ws`).
+No setting is needed for the public server. `/justpearl status` shows the Server URL in use.
 
-- run the game with `-Djustpearl.serverUrl=https://justpearl-cloud.go.altare.global`, or
-- pair once, and the mod saves the `serverUrl` you set in `config/justpearl-cloud.json`.
+- Configs saved by the first 1.0.0 build with the old local default (`http://127.0.0.1:3000`) are changed
+  to the public URL on startup. A device token paired with that old local URL is cleared, because it
+  cannot work with the public server.
+- For local development only, start the game with an explicit override:
+  `-Djustpearl.serverUrl=http://127.0.0.1:3000`. The override always wins, is never saved to the config
+  file, and is the only way the mod uses plain `http://`.
+- To use another deployed backend (for example a staging server), set `serverUrl` in
+  `config/justpearl-cloud.json` to its `https://` URL. A value without a scheme gets `https://`.
 
 Example `config/justpearl-cloud.json`:
 
@@ -129,6 +135,21 @@ loom_version=1.20.2
 fabric_api_version=0.136.1+1.21.8
 ```
 
+### Network self-check
+
+`tools/ModNetworkCheck.java` checks the shipped jar: config defaults, migration of old configs, the
+development override, request headers and JSON (against a local test server), 201/4xx/5xx reply
+handling, and the DNS, refused-connection, TLS and 20-second timeout messages. With
+`JUSTPEARL_CHECK_EMAIL` and `JUSTPEARL_CHECK_PASSWORD` set it also creates a real pairing code on the
+website API, pairs with `CloudApi.redeem()`, opens the WebSocket, sends a heartbeat, reconnects and
+revokes the test device from the website API. It never prints the device token. It needs `gson` and
+`fabric-loader` jars (the same libraries Minecraft provides) on the classpath:
+
+```bash
+javac -cp "dist/justpearl-cloud-controller-1.0.0.jar:$GSON:$FABRIC_LOADER" -d /tmp/modcheck tools/ModNetworkCheck.java
+java --add-modules jdk.httpserver -cp "/tmp/modcheck:dist/justpearl-cloud-controller-1.0.0.jar:$GSON:$FABRIC_LOADER" ModNetworkCheck
+```
+
 ## Project layout
 
 ```
@@ -141,6 +162,7 @@ mod/
     CloudApi.java               POST /api/pairing/redeem
     ModConfig.java              config/justpearl-cloud.json load/save
     command/JustPearlCommand.java  Brigadier commands
+  tools/ModNetworkCheck.java    standalone network and config checks against the built jar
   dist/justpearl-cloud-controller-1.0.0.jar
 ```
 
@@ -157,6 +179,6 @@ with the world.
 - Pairing codes are short-lived and single-use. The device token is returned once and stored as a
   salted hash (SHA-256) by the server.
 - The WebSocket token is sent in the first message after the socket opens, never in the URL.
-- Use `https://` / `wss://` for a deployed backend. `http://` is intended for `127.0.0.1` testing only.
+- The default backend uses `https://` / `wss://`, and Java's certificate validation stays on. Plain `http://` is used only when an explicit `-Djustpearl.serverUrl=...` development override is set.
 - `/justpearl disconnect` removes the token from this computer. Revoking on the website also stops
   the token from working on the server.

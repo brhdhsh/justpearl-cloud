@@ -81,7 +81,7 @@ public final class CloudController {
         this.minecraftVersion = FabricLoader.getInstance().getModContainer("minecraft")
                 .map(container -> container.getMetadata().getVersion().getFriendlyString()).orElse("1.21.8");
         this.http = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(10))
+                .connectTimeout(CloudApi.CONNECT_TIMEOUT)
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .build();
         this.api = new CloudApi(http, modVersion);
@@ -140,7 +140,7 @@ public final class CloudController {
 
         api.redeem(baseUrl, code, deviceName, minecraftVersion).whenComplete((result, error) -> {
             if (error != null) {
-                String message = describeApiError(error);
+                String message = CloudApi.describeNetworkError(error, baseUrl);
                 feedback(prefix().append(Component.literal("Pairing failed: " + message).withStyle(ChatFormatting.RED)));
                 return;
             }
@@ -317,7 +317,7 @@ public final class CloudController {
                 .buildAsync(uri, new Listener(gen))
                 .whenComplete((ws, error) -> {
                     if (error != null) {
-                        fail(gen, "Cannot reach the server (" + rootMessage(error) + ").", false);
+                        fail(gen, CloudApi.describeNetworkError(error, config.baseUrl()), false);
                         return;
                     }
                     synchronized (lock) {
@@ -597,22 +597,6 @@ public final class CloudController {
             return null;
         }
         return cleaned.substring(0, 4) + "-" + cleaned.substring(4);
-    }
-
-    private static String describeApiError(Throwable error) {
-        Throwable cause = error;
-        while ((cause instanceof CompletionException || cause instanceof ExecutionException) && cause.getCause() != null) {
-            cause = cause.getCause();
-        }
-        if (cause instanceof CloudApi.ApiException apiError) {
-            String message = apiError.getMessage();
-            return message == null || message.isBlank() ? "request failed (" + apiError.code() + ")" : message;
-        }
-        String message = cause.getMessage();
-        if (message == null || message.isBlank()) {
-            return "cannot reach " + "the server (" + cause.getClass().getSimpleName() + ")";
-        }
-        return "cannot reach the server (" + message + ")";
     }
 
     private static String rootMessage(Throwable error) {

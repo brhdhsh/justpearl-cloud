@@ -20,15 +20,17 @@ Notes:
 - Build verified with: Gradle 9.9.4 and Fabric Loom 1.20.2 (`net.fabricmc.fabric-loom-remap`) running on
   Temurin JDK 25.0.5.1+2 (Loom 1.20.2 requires a Java 25 JVM for Gradle). The mod bytecode targets
   Java 21 (`options.release = 21`), which is what Minecraft 1.21.8 requires.
-- Build command: `./gradlew build --no-daemon` -> `BUILD SUCCESSFUL`. Output: the remapped production jar
-  (first build SHA-256 `2277fa3a712b5ee888878780aadfef6150efbad7bb77572b3bc763c63e698724`). The jar contains intermediary
-  (`class_...`) references, so it is the remapped production jar.
-- The shipped `dist/justpearl-cloud-controller-1.0.0.jar` (31,402 bytes, SHA-256
-  `24a58909dfb8ca0284f7e089f825056a27611810862f3e3f4da4cfdbe6d3e09a`) is that exact Loom build with one metadata edit:
-  the `homepage` field in `fabric.mod.json` inside the jar was changed from the placeholder repository
-  `gpt841/justpearl-cloud` to the real repository `brhdhsh/justpearl-cloud`, and the archive was repacked with
-  Python's `zipfile`. No class files were changed. Rebuild with `./gradlew build` to regenerate it with the same
-  homepage (source: `src/main/resources/fabric.mod.json`).
+- Build command: `./gradlew build --no-daemon` -> `BUILD SUCCESSFUL` (Gradle 9.9.4, Fabric Loom 1.20.2,
+  Temurin JDK 25.0.5.1+2; mod bytecode targets Java 21). Output: `dist/justpearl-cloud-controller-1.0.0.jar`
+  (35,111 bytes, SHA-256 `78ad53226d0ff10930f96c79eee91b0806028a71c0f0926e660eb27099e8adc0`), copied unchanged
+  from Loom's `build/libs` remapJar output (no repack). The jar contains intermediary (`class_...`) references,
+  so it is the remapped production jar. `fabric.mod.json` in the source already points at
+  `https://github.com/brhdhsh/justpearl-cloud`.
+- This build fixes the pairing connection failure: the first 1.0.0 build used `http://127.0.0.1:3000` as its
+  default server URL, so the pairing request never reached the deployed backend. The default is now
+  `https://justpearl-cloud.go.altare.global`; configs saved with the old local default are migrated on startup.
+  The jar contains no `localhost` or `127.0.0.1` strings. Checked with `tools/ModNetworkCheck.java` against the
+  built jar and the live backend (see `README.md`).
 - Runtime verification: not run in a Minecraft client in this environment. The mod compiled and
   remapped, and its protocol logic follows `docs/PROTOCOL.md`, but live pairing and WebSocket
   behaviour inside Minecraft must be checked by a player with a running 1.21.8 client.

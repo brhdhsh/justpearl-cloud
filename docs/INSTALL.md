@@ -50,11 +50,11 @@ Requirements: Minecraft **Java Edition 1.21.8**, Fabric Loader 0.20.1+, Fabric A
 
 1. Install the Fabric Loader for 1.21.8 and start the game once to create the `mods` folder.
 2. Download `fabric-api-0.136.1+1.21.8.jar` from Modrinth/CurseForge (or the Fabric maven) and put it in `.minecraft/mods`.
-3. Copy `mod/dist/justpearl-cloud-controller-1.0.0.jar` into `.minecraft/mods`.
+3. Copy `mod/dist/justpearl-cloud-controller-1.0.0.jar` into `.minecraft/mods` (replace any older copy with the same name).
 4. Start the Fabric 1.21.8 profile and join a world.
 5. On the website, open **Pairing**, create a code, then run `/justpearl pair ABCD-EFGH` in chat.
 
-The mod points at `http://127.0.0.1:3000` by default. The live JustPearl Cloud 1.0 backend is **`https://justpearl-cloud.go.altare.global`**. To use it, start the game with `-Djustpearl.serverUrl=https://justpearl-cloud.go.altare.global` (or edit `serverUrl` in `config/justpearl-cloud.json` before pairing). See `mod/README.md`.
+The mod uses the live JustPearl Cloud 1.0 backend **`https://justpearl-cloud.go.altare.global`** by default; no setting is needed. Configs written by the first 1.0.0 build with the old local default (`http://127.0.0.1:3000`) are migrated to the public URL on startup. `-Djustpearl.serverUrl=...` remains an explicit development override only. See `mod/README.md`.
 
 The device token is stored in `config/justpearl-cloud.json` inside the Minecraft game directory; the mod sets owner-only permissions where the filesystem supports it and never logs the token.
 

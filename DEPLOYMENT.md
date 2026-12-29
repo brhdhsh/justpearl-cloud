@@ -11,7 +11,7 @@
 | **Runtime** | Node.js 24 · `npm ci` → `npm run build` → `npm run start` |
 | **Region / size** | Amsterdam, Netherlands · 1 GiB RAM · 100% CPU · 2 GiB disk |
 | **Deployed commits verified** | `b6ccdf7` (proxy fix) and `1b0b81c` (docs) — the live app reported Node.js `v24.24.0`. See the Deployments tab for the current live commit. |
-| **Last verified** | 2026-12-29, 06:47–07:05 UTC |
+| **Last verified** | 2026-12-29, 06:47–07:05 UTC; mod pairing fix verified live at about 07:50 UTC (see "Mod pairing connection fix") |
 
 The first production request after the initial deploy exposed a real bug (see "Reverse-proxy origin fix" below). It was fixed in `b6ccdf7`, pushed, and re-verified on the live URL. Everything under "Live verification" was run against the public URL after that fix.
 
@@ -101,10 +101,29 @@ Checked with curl and Node scripts from the build environment against `https://j
 
 Two test users exist in the live database from these checks (`origincheck@example.com` and one `smoke+<timestamp>@example.com`); the API has no user-delete endpoint, so they were left in place.
 
+## Mod pairing connection fix — verified live
+
+A player on macOS got `[JustPearl] Pairing failed: cannot reach the server (ConnectException)`. The cause was in the mod, not in Altare: the first 1.0.0 build used `http://127.0.0.1:3000` (a local backend) as its default server URL. On the player's Mac nothing listens on that port, so `POST /api/pairing/redeem` never left the computer. That first build also saved the local URL into `config/justpearl-cloud.json`.
+
+Fix (mod only; the deployed backend needed no change):
+
+- The default server URL is now `https://justpearl-cloud.go.altare.global` (WebSocket `wss://justpearl-cloud.go.altare.global/ws`). The jar contains no `localhost` or `127.0.0.1` strings.
+- Configs saved with the old local default are migrated to the public URL on startup, and a stale local device token is cleared. `-Djustpearl.serverUrl=...` stays as an explicit development override only.
+- `CloudApi.describeNetworkError` separates DNS, TLS, timeout, refused-connection and HTTP/server errors, and includes the URL that was used.
+- No certificate validation was weakened: the JDK `HttpClient` uses the system trust store, connect timeout 10 s, request timeout 20 s.
+
+Verified live with `mod/tools/ModNetworkCheck.java` on the built jar (36/36 checks passed; live subset):
+
+- `POST /api/pairing/redeem` from Java `CloudApi` to the deployed backend: invalid code → 400 `INVALID_CODE_FORMAT`; unknown code → 404 `CODE_NOT_FOUND`. This proves HTTPS/TLS, DNS, headers and JSON work from the mod code.
+- A real pairing code created through the website API was redeemed by the mod's own `CloudApi.redeem()` → 201, `wsUrl: wss://justpearl-cloud.go.altare.global/ws`, `heartbeatIntervalSeconds: 25`. Second use → 409 `CODE_ALREADY_USED`.
+- `wss://justpearl-cloud.go.altare.global/ws` accepted the returned device token → `welcome`; heartbeat → `heartbeat_ack`; a second socket with the same token reconnected → `welcome`; after a website-side revoke the next socket got `error REVOKED` and close code 4403. The test device was revoked afterwards.
+
+Jar: https://raw.githubusercontent.com/brhdhsh/justpearl-cloud/main/mod/dist/justpearl-cloud-controller-1.0.0.jar — 35,111 bytes, SHA-256 `78ad53226d0ff10930f96c79eee91b0806028a71c0f0926e660eb27099e8adc0`. Not verified: loading the jar in a real Minecraft client (the check calls the same `CloudApi` and `ModConfig` classes that the jar contains).
+
 ## Not verified live (and why)
 
 - **A complete Microsoft sign-in with a real Minecraft account.** It needs real Microsoft credentials and a Java/Bedrock purchase. Live initiation was verified (real code, link and timings); the chain after approval (Xbox, XSTS, entitlement, profile, token storage, refresh) is covered by the automated tests against the fake upstream only.
-- **The Fabric mod inside Minecraft 1.21.8.** The jar was built and remapped with Gradle/Loom, and the backend side of pairing + WebSocket was verified with a Node client. The game client was not available in this environment.
+- **The Fabric mod inside Minecraft 1.21.8.** The jar was built and remapped with Gradle/Loom. The mod's pairing and WebSocket code (`CloudApi`, `ModConfig` from the built jar) was verified live against Altare with `ModNetworkCheck`; the game client itself was not available in this environment.
 - **Bedrock live chain.** Same reason as Java: simulated in tests.
 - **Node.js 26 runtime.** Altare's default was 26; the app was pinned to 24 (tested). 26 is untested.
 
