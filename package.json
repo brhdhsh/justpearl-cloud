@@ -1,0 +1,22 @@
+{
+  "name": "justpearl-cloud",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JustPearl Cloud 1.0 - universal Java + Bedrock account management and device connection platform",
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "build": "npm run build -w web && npm run build -w server",
+    "start": "npm run start -w server",
+    "dev:server": "npm run dev -w server",
+    "dev:web": "npm run dev -w web",
+    "test": "npm run build && npm run test -w server && npm run test -w web",
+    "test:server": "npm run test -w server",
+    "test:web": "npm run test -w web"
+  }
+}

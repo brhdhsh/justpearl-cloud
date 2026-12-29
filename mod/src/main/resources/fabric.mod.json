@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "justpearlcloud",
+  "version": "${version}",
+  "name": "JustPearl Cloud Controller",
+  "description": "Client-side controller for JustPearl Cloud 1.0. Pairs this Minecraft client with your JustPearl Cloud account over a secure device code and WebSocket session. It shows connection status only; it does not automate gameplay.",
+  "authors": [
+    "JustPearl"
+  ],
+  "contact": {
+    "homepage": "https://github.com/gpt841/justpearl-cloud"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "gg.justpearl.cloud.JustPearlCloudClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.8",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
