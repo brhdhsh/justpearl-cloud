@@ -11,7 +11,7 @@
 | **Runtime** | Node.js 24 · `npm ci` → `npm run build` → `npm run start` |
 | **Region / size** | Amsterdam, Netherlands · 1 GiB RAM · 100% CPU · 2 GiB disk |
 | **Deployed commits verified** | `b6ccdf7` (proxy fix) and `1b0b81c` (docs) — the live app reported Node.js `v24.24.0`. See the Deployments tab for the current live commit. |
-| **Last verified** | 2026-12-29, 06:47–07:05 UTC; mod pairing fix verified live at about 07:50 UTC (see "Mod pairing connection fix") |
+| **Last verified** | 2026-12-29, 06:47–07:05 UTC; mod pairing fix verified live at 07:46 UTC (see "Mod pairing connection fix") |
 
 The first production request after the initial deploy exposed a real bug (see "Reverse-proxy origin fix" below). It was fixed in `b6ccdf7`, pushed, and re-verified on the live URL. Everything under "Live verification" was run against the public URL after that fix.
 
@@ -99,7 +99,7 @@ Checked with curl and Node scripts from the build environment against `https://j
 | Logout (`POST /api/auth/logout`) | `200`; the old cookie then got `401` on `/api/auth/me` |
 | Data persistence across a redeploy | The daily backup created at `06:47:27` by the first deploy was still listed in the Admin storage and present on disk after the `06:58` redeploy, and the `origincheck@example.com` user created at `06:59` stayed readable in Admin totals — `/home/container/data` survives redeploys |
 
-Two test users exist in the live database from these checks (`origincheck@example.com` and one `smoke+<timestamp>@example.com`); the API has no user-delete endpoint, so they were left in place.
+Test data exists in the live database from these checks: 3 registered test users (including `origincheck@example.com` and a `smoke+<timestamp>@example.com` account), 1 paired test device and 4 revoked test devices (live admin totals at 07:47 UTC). The API has no user-delete endpoint, so they were left in place.
 
 ## Mod pairing connection fix — verified live
 
@@ -118,7 +118,7 @@ Verified live with `mod/tools/ModNetworkCheck.java` on the built jar (36/36 chec
 - A real pairing code created through the website API was redeemed by the mod's own `CloudApi.redeem()` → 201, `wsUrl: wss://justpearl-cloud.go.altare.global/ws`, `heartbeatIntervalSeconds: 25`. Second use → 409 `CODE_ALREADY_USED`.
 - `wss://justpearl-cloud.go.altare.global/ws` accepted the returned device token → `welcome`; heartbeat → `heartbeat_ack`; a second socket with the same token reconnected → `welcome`; after a website-side revoke the next socket got `error REVOKED` and close code 4403. The test device was revoked afterwards.
 
-Jar: https://raw.githubusercontent.com/brhdhsh/justpearl-cloud/main/mod/dist/justpearl-cloud-controller-1.0.0.jar — 35,111 bytes, SHA-256 `78ad53226d0ff10930f96c79eee91b0806028a71c0f0926e660eb27099e8adc0`. Not verified: loading the jar in a real Minecraft client (the check calls the same `CloudApi` and `ModConfig` classes that the jar contains).
+Jar: https://raw.githubusercontent.com/brhdhsh/justpearl-cloud/main/mod/dist/justpearl-cloud-controller-1.0.0.jar — 34,963 bytes, SHA-256 `3dec2463301390c6e720768cc22ed437a84d764643db8e8279ffe50e945739bf`. Not verified: loading the jar in a real Minecraft client (the check calls the same `CloudApi` and `ModConfig` classes that the jar contains).
 
 ## Not verified live (and why)
 

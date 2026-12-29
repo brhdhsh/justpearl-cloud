@@ -240,7 +240,8 @@ public final class CloudApi {
         }
         if (message == null) {
             Throwable root = error;
-            while (root.getCause() != null && depth-- > 0) {
+            int hops = 0;
+            while (root.getCause() != null && hops++ < 16) {
                 root = root.getCause();
             }
             return root.getClass().getSimpleName();

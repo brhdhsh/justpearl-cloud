@@ -22,7 +22,7 @@ Notes:
   Java 21 (`options.release = 21`), which is what Minecraft 1.21.8 requires.
 - Build command: `./gradlew build --no-daemon` -> `BUILD SUCCESSFUL` (Gradle 9.9.4, Fabric Loom 1.20.2,
   Temurin JDK 25.0.5.1+2; mod bytecode targets Java 21). Output: `dist/justpearl-cloud-controller-1.0.0.jar`
-  (35,111 bytes, SHA-256 `78ad53226d0ff10930f96c79eee91b0806028a71c0f0926e660eb27099e8adc0`), copied unchanged
+  (34,963 bytes, SHA-256 `3dec2463301390c6e720768cc22ed437a84d764643db8e8279ffe50e945739bf`), copied unchanged
   from Loom's `build/libs` remapJar output (no repack). The jar contains intermediary (`class_...`) references,
   so it is the remapped production jar. `fabric.mod.json` in the source already points at
   `https://github.com/brhdhsh/justpearl-cloud`.

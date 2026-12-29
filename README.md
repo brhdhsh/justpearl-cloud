@@ -105,10 +105,10 @@ All variables are optional except `ADMIN_KEY` (needed to use the admin dashboard
 ## Tests
 
 ```bash
-npm test        # builds both workspaces, then runs server (22 tests) and web (3 tests) suites
+npm test        # builds both workspaces, then runs server (23 tests) and web (3 tests) suites
 ```
 
-Last run (2026-12-29): **server 22/22 passed, web 3/3 passed, both builds succeeded, mod build succeeded for 1.21.8**. The server suite uses an in-memory fake of Microsoft, Xbox Live, XSTS, Minecraft Java and Bedrock endpoints. The live deployment was also checked end to end (website, assets, HTTPS headers, registration, sign-in, real Microsoft device-code initiation, pairing, `wss://` WebSocket with heartbeat and live status, revoke, logout, admin dashboard). See [docs/TESTING.md](docs/TESTING.md) for the requirement-to-test matrix and [DEPLOYMENT.md](DEPLOYMENT.md) for the live verification log.
+Last run (2026-12-29): **server 23/23 passed, web 3/3 passed, both builds succeeded, mod build succeeded for 1.21.8, mod network check passed 36/36 against the built jar and the live backend** (`mod/tools/ModNetworkCheck.java`: default URL, old-config migration, request format, DNS/TLS/timeout/HTTP error handling, live HTTPS pairing, WebSocket welcome/heartbeat/reconnect/revoke). The server suite uses an in-memory fake of Microsoft, Xbox Live, XSTS, Minecraft Java and Bedrock endpoints. The live deployment was also checked end to end (website, assets, HTTPS headers, registration, sign-in, real Microsoft device-code initiation, pairing, `wss://` WebSocket with heartbeat and live status, revoke, logout, admin dashboard). See [docs/TESTING.md](docs/TESTING.md) for the requirement-to-test matrix and [DEPLOYMENT.md](DEPLOYMENT.md) for the live verification log.
 
 ## Security notes
 

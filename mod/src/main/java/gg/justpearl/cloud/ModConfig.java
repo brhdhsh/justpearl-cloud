@@ -105,9 +105,10 @@ public final class ModConfig {
     }
 
     /**
-     * True for the local-only default URL written by the first 1.0.0 build: plain HTTP on a loopback host
-     * and port 3000. The check matches the shape of that URL, so no development address is stored in the
-     * shipped jar or used as a default.
+     * True for the local-only default URL written by the first 1.0.0 build: plain HTTP on a numeric
+     * loopback address and port 3000. The check matches the shape of that URL, so no development address is
+     * stored in the shipped jar or used as a default, and host names are never resolved (no DNS lookup while
+     * the config loads).
      */
     public static boolean isLegacyLocalUrl(String url) {
         if (url == null) {
@@ -123,6 +124,14 @@ public final class ModConfig {
             }
             if (!path.isEmpty() && !"/".equals(path)) {
                 return false;
+            }
+            // IP literals only (digits, dots, colons, brackets): InetAddress parses them without a DNS query.
+            for (int i = 0; i < host.length(); i++) {
+                char c = host.charAt(i);
+                boolean numeric = (c >= '0' && c <= '9') || c == '.' || c == ':' || c == '[' || c == ']';
+                if (!numeric) {
+                    return false;
+                }
             }
             return InetAddress.getByName(host).isLoopbackAddress();
         } catch (Exception e) {

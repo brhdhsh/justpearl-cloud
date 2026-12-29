@@ -101,8 +101,8 @@ public final class ModNetworkCheck {
 
         ModConfig hostname = new ModConfig();
         hostname.serverUrl = "http://localhost:3000/";
-        check("legacy localhost hostname is migrated",
-                ModConfig.migrateLegacyLocalDefault(hostname) && hostname.serverUrl.equals(PROD), hostname.serverUrl);
+        check("a hand-written host name URL is left unchanged (config load does no DNS lookup)",
+                !ModConfig.migrateLegacyLocalDefault(hostname) && hostname.serverUrl.equals("http://localhost:3000/"), hostname.serverUrl);
 
         ModConfig ipv6 = new ModConfig();
         ipv6.serverUrl = "http://[::1]:3000";

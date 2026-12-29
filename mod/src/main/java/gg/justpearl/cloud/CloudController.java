@@ -18,9 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -599,15 +597,6 @@ public final class CloudController {
         return cleaned.substring(0, 4) + "-" + cleaned.substring(4);
     }
 
-    private static String rootMessage(Throwable error) {
-        Throwable cause = error;
-        while ((cause instanceof CompletionException || cause instanceof ExecutionException) && cause.getCause() != null) {
-            cause = cause.getCause();
-        }
-        String message = cause.getMessage();
-        return message == null || message.isBlank() ? cause.getClass().getSimpleName() : message;
-    }
-
     private static String string(JsonObject object, String key) {
         if (object == null || !object.has(key) || !object.get(key).isJsonPrimitive()) {
             return null;
@@ -688,7 +677,7 @@ public final class CloudController {
 
         @Override
         public void onError(WebSocket webSocket, Throwable error) {
-            fail(gen, "Connection error (" + rootMessage(error) + ").", false);
+            fail(gen, CloudApi.describeNetworkError(error, config.baseUrl()), false);
         }
     }
 }
