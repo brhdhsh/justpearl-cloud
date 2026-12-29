@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { TokenCipher } from '../crypto.js';
 import { all, get, run } from '../db.js';
 import { beginMicrosoftFlow, publicAccount, refreshAccountTokens, type AppContext } from '../flows.js';
 import { ApiError, asyncRoute, clientIp, createRateLimiter, parseBody } from '../http.js';
@@ -21,6 +20,7 @@ export function accountsRouter(ctx: AppContext): Router {
   const router = Router();
   const requireAuth = requireUser(db);
   const refreshLimit = createRateLimiter({ name: 'account-refresh', windowMs: 5 * 60_000, max: 20 });
+  const startLimit = createRateLimiter({ name: 'account-start', windowMs: 10 * 60_000, max: 30 });
 
   router.get('/', requireAuth, (req, res) => {
     const rows = all<AccountRow>(db, 'SELECT * FROM accounts WHERE user_id = ? ORDER BY created_at ASC', req.auth!.user!.id);
@@ -41,6 +41,7 @@ export function accountsRouter(ctx: AppContext): Router {
   router.post(
     '/',
     requireAuth,
+    startLimit,
     asyncRoute(async (req, res) => {
       const body = parseBody(createSchema, req);
       try {
@@ -78,5 +79,3 @@ export function accountsRouter(ctx: AppContext): Router {
 
   return router;
 }
-
-export { TokenCipher };

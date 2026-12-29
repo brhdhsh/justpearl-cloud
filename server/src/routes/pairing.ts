@@ -19,34 +19,6 @@ const redeemSchema = z.object({
 const MAX_PENDING_CODES = 5;
 const REDEEM_WINDOW_MS = 10 * 60_000;
 
-export interface PublicDevice {
-  id: string;
-  name: string;
-  modVersion: string | null;
-  minecraftVersion: string | null;
-  loader: string | null;
-  pairedAt: string;
-  lastSeenAt: string | null;
-  sessionExpiresAt: string;
-  revokedAt: string | null;
-  sessionExpired: boolean;
-}
-
-export function publicDevice(row: DeviceRow, nowMs = Date.now()): PublicDevice {
-  return {
-    id: row.id,
-    name: row.name,
-    modVersion: row.mod_version,
-    minecraftVersion: row.minecraft_version,
-    loader: row.loader,
-    pairedAt: row.created_at,
-    lastSeenAt: row.last_seen_at,
-    sessionExpiresAt: row.session_expires_at,
-    revokedAt: row.revoked_at,
-    sessionExpired: Date.parse(row.session_expires_at) <= nowMs,
-  };
-}
-
 export function pairingRouter(ctx: AppContext): Router {
   const { db, config, hub } = ctx;
   const router = Router();

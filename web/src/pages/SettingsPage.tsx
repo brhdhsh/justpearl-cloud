@@ -85,11 +85,13 @@ export function SettingsPage({ user, navigate, onUnauthorized, onUserUpdated }: 
     }
   };
 
+  // Errors are thrown with a user-facing message so ConfirmButton shows them inside the dialog.
   const deleteAccount = async () => {
     setDeleteMsg(null);
     if (!deletePassword) {
-      setDeleteMsg('Enter your password to confirm.');
-      throw new Error('password required');
+      const text = 'Enter your password to confirm.';
+      setDeleteMsg(text);
+      throw new Error(text);
     }
     try {
       await api('/api/auth/account', { method: 'DELETE', body: { password: deletePassword } });
@@ -100,7 +102,7 @@ export function SettingsPage({ user, navigate, onUnauthorized, onUserUpdated }: 
       const text = errorMessage(err);
       setDeleteMsg(text);
       toast(text, 'error');
-      throw err;
+      throw new Error(text);
     }
   };
 

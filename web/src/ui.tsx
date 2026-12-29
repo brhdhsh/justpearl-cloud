@@ -350,25 +350,38 @@ interface ConfirmButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
 export function ConfirmButton({ onConfirm, title, message, confirmLabel = 'Confirm', danger, children, className, disabled, ...rest }: ConfirmButtonProps) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const close = () => {
+    if (busy) return;
+    setOpen(false);
+    setError(null);
+  };
   const run = async () => {
     setBusy(true);
+    setError(null);
     try {
       await onConfirm();
       setOpen(false);
+    } catch (err) {
+      // Keep the dialog open and show the reason here, so validation and API errors are never hidden.
+      setError(err instanceof Error && err.message ? err.message : 'Something went wrong. Try again.');
     } finally {
       setBusy(false);
     }
   };
   return (
     <>
-      <button type="button" className={cx('btn btn-sm', danger && 'btn-danger', className)} onClick={() => setOpen(true)} disabled={disabled || busy} {...rest}>
+      <button type="button" className={cx('btn btn-sm', danger && 'btn-danger', className)} onClick={() => { setError(null); setOpen(true); }} disabled={disabled || busy} {...rest}>
         {children}
       </button>
       {open && (
-        <Modal title={title} onClose={() => { if (!busy) setOpen(false); }}>
-          <div className="modal-body">{message}</div>
+        <Modal title={title} onClose={close}>
+          <div className="modal-body">
+            {message}
+            {error && <div className="form-error" role="alert">{error}</div>}
+          </div>
           <div className="modal-actions">
-            <button type="button" className="btn" onClick={() => setOpen(false)} disabled={busy}>Cancel</button>
+            <button type="button" className="btn" onClick={close} disabled={busy}>Cancel</button>
             <button type="button" className={cx('btn', danger ? 'btn-danger-solid' : 'btn-primary')} onClick={() => void run()} disabled={busy}>
               {busy ? <Spinner /> : null}
               {confirmLabel}

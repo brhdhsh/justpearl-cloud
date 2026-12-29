@@ -155,6 +155,8 @@ export function createApp(opts: CreateAppOptions = {}): AppBundle {
   }
   app.use((req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    // Missing static files (for example an old /assets/*.js after a deploy) must 404, not return index.html.
+    if (req.path.startsWith('/assets/') || /\.[a-z0-9]{1,8}$/i.test(req.path)) return next();
     if (!fs.existsSync(indexFile)) {
       res.status(200).json({
         service: 'justpearl-cloud',

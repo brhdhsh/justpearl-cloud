@@ -18,6 +18,8 @@ export interface MicrosoftTokens {
   refreshToken: string | null;
   expiresIn: number;
   idToken: string | null;
+  /** Opaque Microsoft account user id returned by the Live OAuth flow (which has no id_token). */
+  liveUserId: string | null;
 }
 
 export interface DeviceCodeInfo {
@@ -232,6 +234,7 @@ export class MicrosoftAuthService {
       refreshToken: str(data.refresh_token) ?? previousRefresh,
       expiresIn: Number(data.expires_in) > 0 ? Number(data.expires_in) : 3600,
       idToken: str(data.id_token),
+      liveUserId: str(data.user_id),
     };
   }
 
@@ -473,7 +476,10 @@ export class MicrosoftAuthService {
   /** Complete Xbox Live + XSTS + Minecraft verification for an edition. Throws AuthFlowError on any failure. */
   async completeAuth(edition: Edition, ms: MicrosoftTokens): Promise<VerifiedAccount> {
     const claims = decodeJwtPayload(ms.idToken);
-    const msAccountId = str(claims?.oid) ?? str(claims?.sub) ?? '';
+    const oid = str(claims?.oid) ?? str(claims?.sub);
+    // The default Microsoft Live flow returns no id_token and no e-mail. It identifies the account by the
+    // opaque user_id from the token endpoint; Entra (msal flow) tokens carry oid / email claims instead.
+    const msAccountId = oid ?? (ms.liveUserId ? `live:${ms.liveUserId}` : '');
     const msEmail = str(claims?.email) ?? str(claims?.preferred_username);
     if (edition === 'java') return this.completeJava(ms, msAccountId, msEmail);
     if (edition === 'bedrock') return this.completeBedrock(ms, msAccountId, msEmail);

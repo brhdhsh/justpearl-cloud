@@ -27,6 +27,8 @@ export function MicrosoftPage({ params, navigate, onUnauthorized }: PageProps) {
   const [startingEdition, setStartingEdition] = useState<Edition | null>(null);
   const [deadline, setDeadline] = useState<number | null>(null);
   const [deadlineSpan, setDeadlineSpan] = useState<number>(1);
+  // Account being re-authenticated. Cleared once a flow completes so the next click adds a new account.
+  const [reauthAccountId, setReauthAccountId] = useState<string | undefined>(params.accountId || undefined);
   const startedRef = useRef(false);
   const now = useNow(500);
 
@@ -82,6 +84,7 @@ export function MicrosoftPage({ params, navigate, onUnauthorized }: PageProps) {
         if (res.status === 'pending') {
           timer = window.setTimeout(() => void tick(), Math.max(1, res.retryAfterSeconds ?? flow.intervalSeconds) * 1000);
         } else if (res.status === 'complete') {
+          setReauthAccountId(undefined);
           toast(`${res.account?.profileName ?? 'Your account'} is verified and saved.`, 'success');
         }
       } catch (err) {
@@ -127,7 +130,7 @@ export function MicrosoftPage({ params, navigate, onUnauthorized }: PageProps) {
             {status?.errorCode && <div className="code-tag">Error code: {status.errorCode}</div>}
           </div>
           <div className="result-actions">
-            <button type="button" className="btn btn-primary" onClick={() => void start(failedEdition, params.accountId || undefined)} disabled={startingEdition !== null}>
+            <button type="button" className="btn btn-primary" onClick={() => void start(failedEdition, reauthAccountId)} disabled={startingEdition !== null}>
               {startingEdition ? <Spinner /> : <Icon name="refresh" size={16} />} Start a new sign-in
             </button>
             <button type="button" className="btn" onClick={() => navigate('#/accounts')}>Back to accounts</button>
@@ -238,7 +241,7 @@ export function MicrosoftPage({ params, navigate, onUnauthorized }: PageProps) {
               <button
                 type="button"
                 className="btn btn-primary btn-lg btn-block"
-                onClick={() => void start(edition, params.accountId && params.edition === edition ? params.accountId : undefined)}
+                onClick={() => void start(edition, reauthAccountId && params.edition === edition ? reauthAccountId : undefined)}
                 disabled={startingEdition !== null || pending}
               >
                 {startingEdition === edition ? <Spinner /> : <Icon name="microsoft" size={17} />}

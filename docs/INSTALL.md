@@ -63,7 +63,7 @@ The device token is stored in `config/justpearl-cloud.json` inside the Minecraft
 | Command | Action |
 | --- | --- |
 | `/justpearl pair <code>` (`/jp pair <code>`, `/justpearl link <code>`) | Redeem a pairing code and connect. |
-| `/justpearl status` | Show state (CONNECTED / CONNECTING / RECONNECTING / DISCONNECTED / NOT PAIRED / ERROR), device name, session expiry, last error. |
+| `/justpearl status` | Show state (NOT PAIRED / CONNECTING / CONNECTED / RECONNECTING / ERROR), device name, session expiry, last error. |
 | `/justpearl reconnect` | Reconnect with the stored token. |
 | `/justpearl disconnect` | Send disconnect to the server, close the socket, clear the stored token locally. The server revokes that device session. |
 | `/justpearl help` | List commands. |

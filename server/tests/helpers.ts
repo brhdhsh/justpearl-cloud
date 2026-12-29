@@ -48,6 +48,8 @@ export class FakeUpstream {
   activeKey = 'alice';
   pendingPolls = 0;
   declineNext = false;
+  /** When true, token responses omit id_token (as the real Microsoft Live device-code flow does) and return user_id only. */
+  omitIdToken = false;
   refreshRevoked = new Set<string>();
   calls: Array<{ url: string; body: unknown; headers: Record<string, string> }> = [];
   private deviceCodes = new Map<string, PendingDeviceCode>();
@@ -140,7 +142,8 @@ export class FakeUpstream {
       expires_in: 3600,
       access_token: `ms-access-${key}`,
       refresh_token: `ms-refresh-${key}`,
-      id_token: fakeJwt({ oid: user.oid, sub: user.oid, email: user.email, preferred_username: user.email }),
+      user_id: `live-uid-${user.oid}`,
+      ...(this.omitIdToken ? {} : { id_token: fakeJwt({ oid: user.oid, sub: user.oid, email: user.email, preferred_username: user.email }) }),
     };
   }
 

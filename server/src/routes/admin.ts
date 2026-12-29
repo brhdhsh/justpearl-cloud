@@ -214,5 +214,3 @@ export function adminRouter(ctx: AppContext): Router {
 
   return router;
 }
-
-export { asyncRoute, run };

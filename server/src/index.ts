@@ -91,13 +91,13 @@ async function shutdown(signal: string): Promise<void> {
   shuttingDown = true;
   logger.info('Shutting down', { signal });
   clearInterval(maintenanceTimer);
-  const force = setTimeout(() => process.exit(0), 4000);
-  force.unref?.();
-  server.close(() => {
+  const finish = () => {
     void bundle.close().finally(() => process.exit(0));
-  });
-  await bundle.close();
-  process.exit(0);
+  };
+  // Close once in-flight requests finish, or after 4 seconds if a keep-alive/WebSocket client holds the server open.
+  const force = setTimeout(finish, 4000);
+  force.unref?.();
+  server.close(finish);
 }
 
 process.on('SIGTERM', () => void shutdown('SIGTERM'));

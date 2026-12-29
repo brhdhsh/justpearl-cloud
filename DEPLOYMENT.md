@@ -10,7 +10,7 @@
 | **Plan / cost** | Altare Always Free — $0, no paid plan, no purchased bolts |
 | **Runtime** | Node.js 24 · `npm ci` → `npm run build` → `npm run start` |
 | **Region / size** | Amsterdam, Netherlands · 1 GiB RAM · 100% CPU · 2 GiB disk |
-| **Deployed commit** | `b6ccdf7` (see the Deployments tab for the current live commit) |
+| **Deployed commits verified** | `b6ccdf7` (proxy fix) and `1b0b81c` (docs) — the live app reported Node.js `v24.24.0`. See the Deployments tab for the current live commit. |
 | **Last verified** | 2026-12-29, 06:47–07:05 UTC |
 
 The first production request after the initial deploy exposed a real bug (see "Reverse-proxy origin fix" below). It was fixed in `b6ccdf7`, pushed, and re-verified on the live URL. Everything under "Live verification" was run against the public URL after that fix.
@@ -94,7 +94,7 @@ Checked with curl and Node scripts from the build environment against `https://j
 | Connection status while connected | `GET /api/connections` → `status: "online"`, `online: true`, `live: {inGame: true, player: "ProdSmoke"}`, `modVersion: "1.0.0"`, `minecraftVersion: "1.21.8"`, `loader: "fabric"`, `connectedAt` set; `summary: {total: 1, online: 1}`; `GET /api/devices` agrees |
 | Revoke device (`DELETE /api/pairing/<deviceId>`) | `200 {"ok":true,"revoked":"device"}`; the revoked device token was then rejected on WebSocket with close code `4403 REVOKED` |
 | Admin login (`POST /api/admin/login` with `ADMIN_KEY`) | `200`, `Set-Cookie: jp_admin=…; HttpOnly; Secure; SameSite=Lax` |
-| `GET /api/admin/status` | `200` with real totals (users, devices, sessions, pending flows), storage (database 159,744 bytes, daily backup listed), Altare free limits, deployment `{platform: "altare", environment: "production"}`; no token-like values in the payload |
+| `GET /api/admin/status` | `200` with real totals (users, devices, sessions, pending flows), storage (database 159,744 bytes, daily backup listed), Altare free limits, deployment `{platform: "altare", environment: "production", publicUrl: "https://justpearl-cloud.go.altare.global", gitBranch: "main", healthCheckPath: "/api/health"}` and Node.js `v24.24.0`; no token-like values in the payload |
 | User cookie on `/api/admin/status` | `401` |
 | Logout (`POST /api/auth/logout`) | `200`; the old cookie then got `401` on `/api/auth/me` |
 | Data persistence across a redeploy | The daily backup created at `06:47:27` by the first deploy was still listed in the Admin storage and present on disk after the `06:58` redeploy, and the `origincheck@example.com` user created at `06:59` stayed readable in Admin totals — `/home/container/data` survives redeploys |

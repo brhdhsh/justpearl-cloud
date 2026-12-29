@@ -451,3 +451,43 @@ describe('account isolation, re-authentication and token refresh', () => {
     expect(list.body.accounts.length).toBe(1);
   });
 });
+
+describe('Microsoft Live flow without id_token', () => {
+  it('uses the opaque user_id as the Microsoft account id, stores no e-mail and still verifies re-authentication', async () => {
+    h = await createHarness();
+    h.upstream.omitIdToken = true;
+    const agent = h.agent();
+    await registerUser(agent, 'live@example.com');
+
+    const first = await linkMicrosoft(agent, h.upstream, 'java', 'alice');
+    expect(first.status.status).toBe('complete');
+    expect(first.status.account.authStatus).toBe('active');
+    expect(first.status.account.msEmail).toBeNull();
+    const row = get<AccountRow>(h.bundle.ctx.db, 'SELECT * FROM accounts WHERE id = ?', first.status.account.id)!;
+    expect(row.ms_account_id).toBe('live:live-uid-oid-alice');
+    expect(row.ms_email).toBeNull();
+    expect(row.profile_id).toBe(UUID_ALICE);
+
+    // Without id_token the account still matches on user_id: a second sign-in updates the same row.
+    const second = await linkMicrosoft(agent, h.upstream, 'java', 'alice');
+    expect(second.status.status).toBe('complete');
+    expect(second.status.account.id).toBe(first.status.account.id);
+    const list = await agent.get('/api/accounts').expect(200);
+    expect(list.body.accounts.length).toBe(1);
+    expect(list.body.accounts[0].msEmail).toBeNull();
+
+    // Revoke the refresh token to force re-authentication, then re-authenticate with the same Live identity.
+    h.upstream.refreshRevoked.add('alice');
+    await agent.post(`/api/accounts/${first.status.account.id}/refresh`).expect(200);
+    const reauth = await linkMicrosoft(agent, h.upstream, 'java', 'alice', { purpose: 'reauth', accountId: first.status.account.id });
+    expect(reauth.status.status).toBe('complete');
+    expect(reauth.status.account.authStatus).toBe('active');
+
+    // A different Microsoft account cannot re-authenticate this profile.
+    h.upstream.refreshRevoked.add('alice');
+    await agent.post(`/api/accounts/${first.status.account.id}/refresh`).expect(200);
+    const hijack = await linkMicrosoft(agent, h.upstream, 'java', 'bob', { purpose: 'reauth', accountId: first.status.account.id });
+    expect(hijack.status.status).toBe('error');
+    expect(hijack.status.errorCode).toBe('ACCOUNT_MISMATCH');
+  });
+});

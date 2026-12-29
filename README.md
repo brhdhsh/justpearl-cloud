@@ -93,7 +93,7 @@ All variables are optional except `ADMIN_KEY` (needed to use the admin dashboard
 | `TOKEN_ENCRYPTION_KEY` | key file in `DATA_DIR` | 32-byte key (base64/hex) for AES-256-GCM token encryption. Set it in production to survive redeploys and backups. |
 | `PORT` / `HOST` | `3000` / `0.0.0.0` | Listen address. Altare sets `PORT` automatically. |
 | `DATA_DIR` / `DB_PATH` | `<repo>/data` / `<DATA_DIR>/justpearl.db` | SQLite location and backups. |
-| `APP_ORIGIN` | unset | Public origin for Origin checks and returned WebSocket URLs. |
+| `APP_ORIGIN` | unset (required in production: `https://justpearl-cloud.go.altare.global`) | Public origin for the Origin allowlist on POST requests, the `wsUrl` returned by pairing and the Admin Dashboard deployment info. Behind Altare/Cloudflare the app also trusts `X-Forwarded-Host`/`X-Forwarded-Proto`. |
 | `MS_FLOW` | `live` (or `msal` when `MS_CLIENT_ID` is set) | `live` = Microsoft Live device-code flow with the Minecraft title ID (works without an Azure app). `msal` = your own Azure app (v2 device-code endpoint, public client flows enabled). |
 | `MS_CLIENT_ID` / `MS_TENANT` / `MS_SCOPE` | see `.env.example` | Override Microsoft sign-in app details. |
 | `PAIRING_TTL_MS` | `300000` | Pairing code lifetime (5 min). |

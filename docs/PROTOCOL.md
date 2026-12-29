@@ -1,6 +1,6 @@
 # JustPearl Cloud protocol (website <-> backend <-> Fabric mod)
 
-Base URL (production): `https://<app>.go.altare.global` (Altare App Hosting, HTTPS + WSS).
+Base URL (production): `https://justpearl-cloud.go.altare.global` (Altare App Hosting, HTTPS + WSS), WebSocket `wss://justpearl-cloud.go.altare.global/ws`. Any other Altare app uses `https://<app>.go.altare.global`.
 All request and response bodies are JSON unless stated otherwise.
 
 ## 1. Pairing
@@ -24,7 +24,7 @@ All request and response bodies are JSON unless stated otherwise.
      "account": { "displayName": "..." }
    }
    ```
-   Errors: `400 INVALID_CODE_FORMAT`, `404 CODE_NOT_FOUND`, `410 CODE_EXPIRED`, `409 CODE_ALREADY_USED`, `429 RATE_LIMITED`.
+   Errors: `400 INVALID_CODE_FORMAT`, `404 CODE_NOT_FOUND`, `410 CODE_EXPIRED`, `410 CODE_REVOKED`, `409 CODE_ALREADY_USED`, `429 RATE_LIMITED`.
    The device token is returned once. The mod stores it in `config/justpearl-cloud.json` in the game directory.
 4. Errors use the shape `{ "error": { "code": "CODE", "message": "human readable" } }`.
 
@@ -36,13 +36,13 @@ All request and response bodies are JSON unless stated otherwise.
   (An `Authorization: Bearer <token>` header is also accepted.)
 - On success the server sends:
   `{ "type": "welcome", "deviceId": "...", "sessionExpiresAt": "...", "heartbeatIntervalSeconds": 25, "serverTime": "..." }`
-- On failure the server sends `{ "type": "error", "code": "UNAUTHORIZED" | "SESSION_EXPIRED" | "REVOKED", "message": "..." }` and closes the socket (4401 unauthorized / 4403 expired or revoked).
+- On failure the server sends `{ "type": "error", "code": "UNAUTHORIZED" | "SESSION_EXPIRED" | "REVOKED", "message": "..." }` and closes the socket (4401 unauthorized, 4403 expired or revoked; malformed or binary messages close with 4400, flooding with 4008).
 - Heartbeat: every 25 seconds the mod sends `{ "type": "heartbeat", "status": { "inGame": true, "player": "Name" } }`.
   The server replies `{ "type": "heartbeat_ack", "serverTime": "...", "sessionExpiresAt": "..." }`.
   If no message arrives for 90 seconds the server closes the socket and records the device as offline.
 - The server sends `{ "type": "disconnect", "reason": "revoked" | "session_expired" | "replaced" | "heartbeat_timeout" }` before closing when the device is revoked, its session expires, or a newer connection replaces it.
 - The mod sends `{ "type": "disconnect", "reason": "user_disconnect" }` before a local disconnect. The server then revokes that device session (`revoked_at` is set), sends `{ "type": "disconnect", "reason": "user_disconnect" }` back and closes with 4000. The website shows the device as **Revoked**; pairing again needs a new code.
-- Close codes: 4000 normal/disconnect, 4001 replaced, 4002 heartbeat timeout, 4401 unauthorized, 4403 revoked or expired.
+- Close codes: 4000 normal/disconnect, 4001 replaced, 4002 heartbeat timeout, 4008 rate limited (too many messages), 4400 malformed JSON or binary message, 4401 unauthorized, 4403 revoked or expired.
 - The first message must arrive within 10 seconds after the WebSocket opens. Maximum message size is 16 KB.
 
 ## 3. Connection status (website)
@@ -70,7 +70,7 @@ All request and response bodies are JSON unless stated otherwise.
 All commands require permission level 0 (any player) and work client-side only. They never automate gameplay.
 
 - `/justpearl pair <code>` - redeem a pairing code and connect. Aliases: `/jp pair <code>`, `/justpearl link <code>`.
-- `/justpearl status` - show connection state (CONNECTED / CONNECTING / DISCONNECTED / NOT PAIRED), last error, device name, session expiry.
+- `/justpearl status` - show connection state (NOT PAIRED / CONNECTING / CONNECTED / RECONNECTING / ERROR), last error, device name, session expiry.
 - `/justpearl reconnect` - reconnect using the stored device token.
 - `/justpearl disconnect` - send `{ "type": "disconnect", "reason": "user_disconnect" }`, close the socket and delete the stored device token locally. The server revokes the device session, so the website shows **Revoked** and the old token can no longer connect.
 - `/justpearl help` - list commands.
